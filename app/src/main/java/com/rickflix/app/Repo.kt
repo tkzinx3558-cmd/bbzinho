@@ -197,6 +197,14 @@ class Repo(private val ctx: Context) {
     // ---------- Catálogo padrão: obras em domínio público / licença livre ----------
     fun defaultItems(): List<Item> = parseCatalog(sampleCatalog())
 
+    /** Canais abertos brasileiros (lista do projeto IPTV-com, embutida no app). */
+    private fun channels(): List<Item> = try {
+        val text = ctx.assets.open("canais.m3u").bufferedReader().use { it.readText() }
+        parseM3u(text, Types.CHANNEL).map {
+            it.copy(id = "canal-" + it.url.hashCode(), title = it.title.replace(Regex("\\s*[\\(\\[].*$"), "").trim())
+        }
+    } catch (e: Exception) { emptyList() }
+
     private fun sampleCatalog(): String {
         val g = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample"
         fun img(id: String) = "https://archive.org/services/img/$id"
@@ -250,9 +258,7 @@ class Repo(private val ctx: Context) {
                     Episode(1, 1, "O Novo Emprego", "archive:HisNewJobCharlesChaplin-1915"),
                     Episode(1, 2, "A Casa de Penhores", "archive:CC_1916_10_02_ThePawnshop"))),
 
-            Item(title = "Canal de Teste HLS", type = Types.CHANNEL, category = "Ao vivo",
-                url = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", description = "Stream HLS de teste para validar o player.")
-        )
+        ) + channels()
         return exportJson(list)
     }
 }
