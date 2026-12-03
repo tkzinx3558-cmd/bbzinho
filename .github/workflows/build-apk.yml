@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,3 +25,11 @@ jobs:
         with:
           name: Rickflix-apk
           path: app/build/outputs/apk/release/*.apk
+      - name: Renomear APK
+        run: mv app/build/outputs/apk/release/*.apk app/build/outputs/apk/release/Rickflix.apk
+      - name: Publicar APK para download direto
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-${{ github.run_number }}
+          name: Rickflix ${{ github.run_number }}
+          files: app/build/outputs/apk/release/*.apk
