@@ -15,6 +15,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import kotlin.concurrent.thread
 
 class PlayerActivity : AppCompatActivity() {
 
@@ -54,17 +55,26 @@ class PlayerActivity : AppCompatActivity() {
         player = p
         view.player = p
         view.keepScreenOn = true
-        p.setMediaItem(MediaItem.fromUri(url))
-        val resume = repo.positionFor(url)
-        if (resume > 0) p.seekTo(resume)
         p.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 Toast.makeText(this@PlayerActivity, "Não foi possível reproduzir: ${error.errorCodeName}", Toast.LENGTH_LONG).show()
             }
         })
-        p.prepare()
-        p.playWhenReady = true
         view.requestFocus()
+        val resume = repo.positionFor(url)
+        thread {
+            val direct = try { repo.resolve(url) } catch (e: Exception) { null }
+            runOnUiThread {
+                val pl = player ?: return@runOnUiThread
+                if (direct == null) {
+                    Toast.makeText(this, "Não foi possível carregar o vídeo.", Toast.LENGTH_LONG).show(); return@runOnUiThread
+                }
+                pl.setMediaItem(MediaItem.fromUri(direct))
+                if (resume > 0) pl.seekTo(resume)
+                pl.prepare()
+                pl.playWhenReady = true
+            }
+        }
     }
 
     override fun onStop() {

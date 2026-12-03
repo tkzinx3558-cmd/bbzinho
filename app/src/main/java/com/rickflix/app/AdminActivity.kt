@@ -63,6 +63,12 @@ class AdminActivity : AppCompatActivity() {
         action("Exportar catálogo") { saveFile.launch("catalog.json") }
         action("Link do catálogo") { catalogUrlDialog() }
         action("Trocar senha") { passwordDialog() }
+        action("Catálogo padrão") {
+            confirm("Adicionar os filmes e séries do catálogo padrão?") {
+                val have = items.map { it.title }.toSet()
+                items.addAll(repo.defaultItems().filter { it.title !in have }); persist()
+            }
+        }
         action("Apagar tudo") {
             confirm("Apagar todo o catálogo?") { items.clear(); persist() }
         }
